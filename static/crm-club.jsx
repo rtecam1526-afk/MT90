@@ -334,6 +334,20 @@ function ClubBeneficios() {
     } catch (e) { alert(e.message); }
     setGuardandoEdit(false);
   }
+  async function recrear(b) {
+    try {
+      await window.CRM_API.post("/club/beneficios", { nombre: b.nombre, descripcion: b.descripcion, costo_puntos: b.costo_puntos, stock: b.stock });
+      cargar();
+    } catch (e) {}
+  }
+  async function eliminar(b) {
+    try {
+      await window.CRM_API.delete(`/club/beneficios/${b.id}`);
+      setEditandoId(null);
+      cargar();
+      setUndo({ texto: "Beneficio eliminado", onDeshacer: () => recrear(b) });
+    } catch (e) { alert(e.message); }
+  }
 
   if (beneficios !== null && beneficios.length === 0 && !abierto) {
     return (
@@ -365,6 +379,7 @@ function ClubBeneficios() {
             <div style={{ display: "flex", gap: 8 }}>
               <button className="club-btn" disabled={guardandoEdit || !editCosto} onClick={() => guardarEdicion(b.id)}>{guardandoEdit ? "Guardando…" : "Guardar"}</button>
               <button className="club-btn-secundario" onClick={() => setEditandoId(null)}>Cancelar</button>
+              <button className="club-btn-peligro" onClick={() => eliminar(b)}>Eliminar</button>
             </div>
           </div>
         ) : (

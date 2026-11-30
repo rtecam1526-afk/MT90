@@ -1977,6 +1977,27 @@ def club_editar_beneficio(bid):
     return {"ok": True}
 
 
+@app.route("/club/beneficios/<int:bid>", methods=["DELETE"])
+@login_required
+def club_eliminar_beneficio(bid):
+    agente_key = session.get("agente_key", "")
+    # No se puede borrar si ya tiene canjes asociados — se perdería el
+    # nombre/costo de esos canjes históricos. En ese caso, desactivarlo.
+    rc = _req.get(
+        f"{SUPABASE_URL}/rest/v1/canjes", headers=_supa_hdrs(),
+        params={"beneficio_id": f"eq.{bid}", "select": "id", "limit": "1"}, timeout=10,
+    )
+    if rc.ok and rc.json():
+        return {"error": "Ya tiene canjes asociados — desactivalo en vez de eliminarlo"}, 400
+    r = _req.delete(
+        f"{SUPABASE_URL}/rest/v1/beneficios", headers={**_supa_hdrs(), "Prefer": "return=minimal"},
+        params={"id": f"eq.{bid}", "agente": f"eq.{agente_key}"}, timeout=10,
+    )
+    if not r.ok:
+        return {"error": r.text}, 500
+    return {"ok": True}
+
+
 # ── Recomendaciones (carga manual del agente — Fase 1) ──────────────────
 
 @app.route("/club/recomendaciones", methods=["GET"])
