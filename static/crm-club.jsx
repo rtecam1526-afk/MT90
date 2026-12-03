@@ -76,6 +76,7 @@ function ClubInscripcion() {
   const [undo, setUndo] = useStateCL(null);
   const [bienvenida, setBienvenida] = useStateCL(null);
   const [nombreClub, setNombreClub] = useStateCL("Club de referidos");
+  const [filtroPuntos, setFiltroPuntos] = useStateCL("todos");
 
   function cargar() {
     window.CRM_API.get("/club/contactos").then((r) => setContactos(r.contactos || [])).catch(() => setContactos([]));
@@ -85,7 +86,11 @@ function ClubInscripcion() {
     window.CRM_API.get("/club/perfil").then((r) => setNombreClub(r.nombre_club || "Club de referidos")).catch(() => {});
   }, []);
 
-  const filtrados = (contactos || []).filter((c) => !q.trim() || (c.nombre || "").toLowerCase().includes(q.toLowerCase()));
+  const filtrados = (contactos || [])
+    .filter((c) => !q.trim() || (c.nombre || "").toLowerCase().includes(q.toLowerCase()))
+    .filter((c) => filtroPuntos !== "250" || (c.club_activo && (c.saldo || 0) >= 250));
+  const activos = (contactos || []).filter((c) => c.club_activo);
+  const con250 = activos.filter((c) => (c.saldo || 0) >= 250).length;
   const seleccionados = Object.keys(seleccion).filter((k) => seleccion[k]).map(Number);
 
   async function activar(cid, silencioso) {
@@ -144,6 +149,10 @@ function ClubInscripcion() {
     <div className="fade-in">
       <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
         <input className="club-input" placeholder="Buscar por nombre…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: "1 1 240px" }} />
+        <select className="club-input" value={filtroPuntos} onChange={(e) => setFiltroPuntos(e.target.value)} style={{ flex: "0 0 auto" }}>
+          <option value="todos">Todos los inscriptos</option>
+          <option value="250">Ya llegaron a 250 pts ({con250})</option>
+        </select>
         {seleccionados.length > 0 && (
           <button className="club-btn" disabled={cargando === "lote"} onClick={activarSeleccionados}>
             {cargando === "lote" ? "Inscribiendo…" : `Inscribir ${seleccionados.length}`}
@@ -157,7 +166,10 @@ function ClubInscripcion() {
             <input type="checkbox" checked={!!seleccion[c.id]} onChange={(e) => setSeleccion((s) => ({ ...s, [c.id]: e.target.checked }))} style={{ width: 22, height: 22, flexShrink: 0 }} />
           )}
           <div className="club-row-main">
-            <div className="club-row-title">{c.nombre || "Sin nombre"}</div>
+            <div className="club-row-title">
+              {c.nombre || "Sin nombre"}
+              {c.club_activo && (c.saldo || 0) >= 250 && <span className="club-badge-250">250+</span>}
+            </div>
             <div className="club-row-sub">{c.club_activo ? `${c.saldo} puntos` : (c.telefono || "sin teléfono")}</div>
           </div>
           <div className="club-row-actions">

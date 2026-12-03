@@ -42,6 +42,7 @@
 .club-row-main { flex: 1; min-width: 160px; }
 .club-row-title { font-weight: 700; font-size: 16px; }
 .club-row-sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.club-badge-250 { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }
 .club-row-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .club-vacio {
