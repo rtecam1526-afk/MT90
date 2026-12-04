@@ -1649,8 +1649,8 @@ CLUB_PUNTOS_ENCUESTA                = 150
 # Bonus inmediato por dejar un dato de contacto real del referido (no espera
 # validación del agente, a diferencia del +200 de "avanza" — acá alcanza con
 # que el dato objetivamente exista). Se suman entre sí si deja los dos.
-CLUB_PUNTOS_REFERIDO_TELEFONO = 50
-CLUB_PUNTOS_REFERIDO_EMAIL    = 25
+CLUB_PUNTOS_REFERIDO_TELEFONO = 100
+CLUB_PUNTOS_REFERIDO_EMAIL    = 50
 CLUB_PUNTOS_BIENVENIDA        = 100  # una sola vez por contacto, al inscribirlo por primera vez
 
 CLUB_ESTADOS_RECOMENDACION = ("recibida", "contactada", "reunion", "visita", "tasacion", "operacion", "descartada")
