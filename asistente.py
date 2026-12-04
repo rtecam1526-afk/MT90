@@ -2144,6 +2144,54 @@ def club_listar_canjes():
     return {"canjes": canjes}
 
 
+# ── Resumen de respuestas de la encuesta mensual ─────────────────────────
+# El objetivo real de la encuesta no es la respuesta en sí, sino el
+# referido que puede salir de ella — por eso esta vista ordena primero a
+# quienes dieron una señal fuerte (piensan mudarse / conocen a alguien)
+# pero todavía NO dejaron un referido, para que el agente los llame.
+
+@app.route("/club/respuestas", methods=["GET"])
+@login_required
+def club_respuestas():
+    agente_key = session.get("agente_key", "")
+    rresp = _req.get(
+        f"{SUPABASE_URL}/rest/v1/respuestas_encuesta", headers=_supa_hdrs(),
+        params={"agente": f"eq.{agente_key}", "select": "*", "order": "created_at.desc"}, timeout=15,
+    )
+    if not rresp.ok:
+        return {"error": rresp.text}, 500
+    filas = rresp.json()
+    if not filas:
+        return {"respuestas": []}
+
+    cont_ids = list({f["contacto_id"] for f in filas})
+    rc = _req.get(
+        f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
+        params={"id": f"in.({','.join(str(i) for i in cont_ids)})", "select": "id,nombre,telefono"}, timeout=15,
+    )
+    nombres = {c["id"]: c for c in (rc.json() if rc.ok else [])}
+
+    def peso(f):
+        r = f.get("respuestas") or {}
+        tiene_referido = bool(f.get("recomienda_a"))
+        senal = 2 if r.get("mudanza") == "si" else 1 if r.get("mudanza") in ("tal_vez",) or r.get("conoce") == "si" else 0
+        # señal fuerte y SIN referido va primero; con referido ya dado, al final.
+        return (0 if (senal > 0 and not tiene_referido) else 1, -senal, tiene_referido)
+
+    out = []
+    for f in filas:
+        c = nombres.get(f["contacto_id"], {})
+        r = f.get("respuestas") or {}
+        out.append({
+            "contacto_id": f["contacto_id"], "nombre": c.get("nombre") or "—", "telefono": c.get("telefono") or "",
+            "periodo": f.get("periodo"), "fecha": f.get("created_at"),
+            "atencion": r.get("atencion"), "mudanza": r.get("mudanza"), "conoce": r.get("conoce"),
+            "recomienda_a": f.get("recomienda_a"),
+        })
+    out.sort(key=lambda o: peso({"respuestas": {"mudanza": o["mudanza"], "conoce": o["conoce"]}, "recomienda_a": o["recomienda_a"]}))
+    return {"respuestas": out}
+
+
 # ── Envío mensual asistido por WhatsApp ──────────────────────────────────
 
 @app.route("/club/envio_mes", methods=["GET"])

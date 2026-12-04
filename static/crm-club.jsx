@@ -7,12 +7,15 @@ const { useState: useStateCL, useEffect: useEffectCL } = React;
 
 const CLUB_SUBTABS = [
   ["inscripcion", "Inscriptos"],
+  ["respuestas", "Respuestas"],
   ["recomendaciones", "Recomendaciones"],
   ["beneficios", "Beneficios"],
   ["canjes", "Canjes"],
   ["envio", "Envío del mes"],
   ["perfil", "Mi perfil"],
 ];
+
+const CLUB_MUDANZA_LABEL = { si: "Piensa mudarse", tal_vez: "Tal vez se mude", no: "No piensa mudarse" };
 
 const CLUB_ESTADO_LABEL = {
   recibida: "Recibida", contactada: "Contactada", reunion: "Reunión", visita: "Visita",
@@ -443,6 +446,58 @@ function ClubCanjes() {
   );
 }
 
+/* ── Respuestas de la encuesta mensual ─────────────────────────────────── */
+function ClubRespuestas() {
+  const [respuestas, setRespuestas] = useStateCL(null);
+
+  useEffectCL(() => {
+    window.CRM_API.get("/club/respuestas").then((r) => setRespuestas(r.respuestas || [])).catch(() => setRespuestas([]));
+  }, []);
+
+  function abrirWhatsapp(r) {
+    const digits = (r.telefono || "").replace(/\D/g, "");
+    if (!digits) return;
+    window.open("https://wa.me/549" + digits, "mt90_club_whatsapp");
+  }
+
+  if (respuestas !== null && respuestas.length === 0) {
+    return <div className="club-vacio"><p>Todavía nadie respondió la encuesta mensual.</p></div>;
+  }
+
+  return (
+    <div className="fade-in">
+      {respuestas === null && <p className="tq-muted">Cargando…</p>}
+      {respuestas && (
+        <p className="tq-muted" style={{ marginBottom: 14 }}>
+          El objetivo de la encuesta es el referido, no la respuesta en sí — arriba están los que dieron una señal
+          (piensan mudarse o conocen a alguien) pero todavía no dejaron el dato de esa persona. Esos conviene llamarlos.
+        </p>
+      )}
+      {respuestas && respuestas.map((r) => {
+        const senal = r.mudanza === "si" || r.conoce === "si" ? "fuerte" : r.mudanza === "tal_vez" ? "media" : null;
+        const sinReferido = senal && !r.recomienda_a;
+        return (
+          <div className="club-row" key={r.contacto_id + "-" + r.periodo}>
+            <div className="club-row-main">
+              <div className="club-row-title">
+                {r.nombre}
+                {sinReferido && <span className="club-badge-250" style={{ background: senal === "fuerte" ? "#dc2626" : "#d97706" }}>sin referido</span>}
+              </div>
+              <div className="club-row-sub">
+                {CLUB_MUDANZA_LABEL[r.mudanza] || "—"} · {r.conoce === "si" ? "conoce a alguien" : "no conoce a nadie"} · atención {r.atencion}/5
+                {r.recomienda_a ? ` · recomendó a ${r.recomienda_a}` : ""} · {r.periodo}
+              </div>
+            </div>
+            <div className="club-row-actions">
+              <button className="club-btn-secundario" onClick={() => abrirWhatsapp(r)}>WhatsApp</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Envío del mes ─────────────────────────────────────────────────────── */
 function ClubEnvio() {
   const [datos, setDatos] = useStateCL(null);
@@ -562,6 +617,7 @@ function Club() {
         ))}
       </div>
       {sub === "inscripcion" && <ClubInscripcion />}
+      {sub === "respuestas" && <ClubRespuestas />}
       {sub === "recomendaciones" && <ClubRecomendaciones />}
       {sub === "beneficios" && <ClubBeneficios />}
       {sub === "canjes" && <ClubCanjes />}
