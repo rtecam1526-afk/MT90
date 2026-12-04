@@ -2167,9 +2167,14 @@ def club_respuestas():
     cont_ids = list({f["contacto_id"] for f in filas})
     rc = _req.get(
         f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
-        params={"id": f"in.({','.join(str(i) for i in cont_ids)})", "select": "id,nombre,telefono"}, timeout=15,
+        params={"id": f"in.({','.join(str(i) for i in cont_ids)})", "select": "id,nombre,telefono,club_activo"}, timeout=15,
     )
     nombres = {c["id"]: c for c in (rc.json() if rc.ok else [])}
+    # si el contacto ya no está activo en el Club (por ej. de prueba y luego
+    # desactivado), su respuesta histórica no tiene sentido mostrarla acá.
+    filas = [f for f in filas if nombres.get(f["contacto_id"], {}).get("club_activo")]
+    if not filas:
+        return {"respuestas": []}
 
     def peso(f):
         r = f.get("respuestas") or {}
