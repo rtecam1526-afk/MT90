@@ -2243,7 +2243,7 @@ def club_envio_mes():
     nombre_club = agente_info.get("club_nombre") or "Club de referidos"
     plantilla = agente_info.get("club_mensaje_envio")
     tiene_video = bool(agente_info.get("club_video_url"))
-    plantilla_video = agente_info.get("club_mensaje_video") or "¡Hola, {nombre}! Te comparto este video 😄 👉 {link}"
+    plantilla_video = agente_info.get("club_mensaje_video") or "Hola {nombre}! Mirá esto, te juro que está genial 😄\n\n{link}"
     base_url = request.url_root.rstrip("/")
     # En modo operador, el mensaje se presenta en tercera persona — lo manda
     # otra persona del equipo, no el agente (spec sección 6).

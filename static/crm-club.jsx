@@ -558,7 +558,7 @@ function ClubEnvio() {
 /* ── Mi perfil (color + teléfono para la página pública) ─────────────── */
 const CLUB_MENSAJE_ENVIO_DEFECTO =
   "¡Hola, {nombre}! este diciembre el {club} entrega regalos antes de las Fiestas 🎄 Ya tenés {puntos} puntos, y los podés cambiar por premios. Cupos limitados, hasta el 22/12. Entrá acá 👉 {link}";
-const CLUB_MENSAJE_VIDEO_DEFECTO = "¡Hola, {nombre}! Te comparto este video 😄 👉 {link}";
+const CLUB_MENSAJE_VIDEO_DEFECTO = "Hola {nombre}! Mirá esto, te juro que está genial 😄\n\n{link}";
 
 function ClubPerfil() {
   const [color, setColor] = useStateCL("#E0633A");
