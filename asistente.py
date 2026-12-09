@@ -1894,6 +1894,9 @@ def club_get_perfil():
         "telefono": ag.get("club_telefono") or "",
         "nombre_club": ag.get("club_nombre") or "",
         "mensaje_envio": ag.get("club_mensaje_envio") or "",
+        "mensaje_video": ag.get("club_mensaje_video") or "",
+        "tiene_video": bool(ag.get("club_video_url")),
+        "video_poster": ag.get("club_video_poster_url") or "",
     }
 
 
@@ -1914,6 +1917,8 @@ def club_set_perfil():
         cambios["club_nombre"] = (data.get("nombre_club") or "").strip() or None
     if "mensaje_envio" in data:
         cambios["club_mensaje_envio"] = (data.get("mensaje_envio") or "").strip() or None
+    if "mensaje_video" in data:
+        cambios["club_mensaje_video"] = (data.get("mensaje_video") or "").strip() or None
     if not cambios:
         return {"error": "Nada para actualizar"}, 400
     r = _req.patch(
@@ -2237,6 +2242,8 @@ def club_envio_mes():
     agente_info = obtener_agentes().get(agente_key, {})
     nombre_club = agente_info.get("club_nombre") or "Club de referidos"
     plantilla = agente_info.get("club_mensaje_envio")
+    tiene_video = bool(agente_info.get("club_video_url"))
+    plantilla_video = agente_info.get("club_mensaje_video") or "¡Hola, {nombre}! Te comparto este video 😄 👉 {link}"
     base_url = request.url_root.rstrip("/")
     # En modo operador, el mensaje se presenta en tercera persona — lo manda
     # otra persona del equipo, no el agente (spec sección 6).
@@ -2247,6 +2254,10 @@ def club_envio_mes():
         c["respondio"] = c["id"] in respondieron
         nombre_primero = (c.get("nombre") or "").split(" ")[0] or "vos"
         c["link"] = f"{base_url}/club/{c['club_token']}"
+        if tiene_video:
+            link_video = f"{base_url}/club/{agente_key}/video?c={c['club_token']}"
+            cuerpo_video = plantilla_video.replace("{nombre}", nombre_primero).replace("{link}", link_video)
+            c["mensajeVideo"] = f"Te escribo de parte de {operando_como}: {cuerpo_video}" if operando_como else cuerpo_video
         puntos = saldos.get(c["id"], 0)
         if plantilla:
             cuerpo = (
@@ -2262,7 +2273,15 @@ def club_envio_mes():
                 f"Entrá acá 👉 {c['link']}"
             )
 
-    return {"contactos": contactos, "periodo": periodo}
+    vistos_video = 0
+    if tiene_video and ids:
+        rv = _req.get(
+            f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
+            params={"id": f"in.({','.join(str(i) for i in ids)})", "club_video_visto_en": "not.is.null", "select": "id"}, timeout=15,
+        )
+        vistos_video = len(rv.json()) if rv.ok else 0
+
+    return {"contactos": contactos, "periodo": periodo, "tieneVideo": tiene_video, "vistosVideo": vistos_video}
 
 
 @app.route("/club/envio_mes/<int:cid>/marcar", methods=["POST"])
@@ -2381,6 +2400,8 @@ def club_pagina_publica(token):
         "recomendaciones": recomendaciones,
         "beneficios": beneficios,
         "yaRespondio": ya_respondio,
+        "videoUrl": agente.get("club_video_url") or None,
+        "videoPoster": agente.get("club_video_poster_url") or None,
     }
     return render_template(
         "club_publico.html", datos_json=json.dumps(datos, ensure_ascii=False), token=token,
@@ -2526,6 +2547,49 @@ def club_baja(token):
     if not r.ok:
         return {"error": r.text}, 500
     return {"ok": True}
+
+
+@app.route("/club/<token>/video_evento", methods=["POST"])
+def club_video_evento(token):
+    data = request.get_json(silent=True) or {}
+    if data.get("accion") != "play":
+        return {"ok": True}  # solo "play" cuenta como "vio el video" — abrir la página sola no se registra
+    r = _req.get(
+        f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
+        params={"club_token": f"eq.{token}", "select": "id,club_video_visto_en"}, timeout=10,
+    )
+    contacto = (r.json() or [None])[0] if r.ok else None
+    if not contacto:
+        return {"error": "No encontrado"}, 404
+    if not contacto.get("club_video_visto_en"):
+        _req.patch(
+            f"{SUPABASE_URL}/rest/v1/contactos", headers={**_supa_hdrs(), "Prefer": "return=minimal"},
+            params={"id": f"eq.{contacto['id']}"},
+            json={"club_video_visto_en": datetime.datetime.now(datetime.timezone.utc).isoformat()}, timeout=10,
+        )
+    return {"ok": True}
+
+
+@app.route("/club/<agente_key>/video")
+def club_video_publico(agente_key):
+    agente = obtener_agentes().get(agente_key)
+    if not agente or not agente.get("club_video_url"):
+        return render_template("club_no_encontrado.html"), 404
+    digits_agente = re.sub(r"\D", "", agente.get("club_telefono") or "")
+    nombre_agente = agente.get("nombre") or agente_key
+    base_url = request.url_root.rstrip("/")
+    poster_url = agente.get("club_video_poster_url") or ""
+    return render_template(
+        "club_video_publico.html",
+        nombre_agente=nombre_agente,
+        video_url=agente.get("club_video_url"),
+        poster_url=poster_url,
+        poster_absoluta=(base_url + poster_url) if poster_url else "",
+        whatsapp=("549" + digits_agente) if digits_agente else "",
+        og_titulo=agente.get("club_video_titulo") or f"Un video para vos · {nombre_agente}",
+        og_descripcion=agente.get("club_video_descripcion") or "Mirá este video y escribime si te interesa.",
+        token=request.args.get("c", ""),
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════

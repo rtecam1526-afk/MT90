@@ -508,9 +508,9 @@ function ClubEnvio() {
   }
   useEffectCL(cargar, []);
 
-  function abrirWhatsapp(c) {
+  function abrirWhatsapp(c, mensaje) {
     const digits = (c.telefono || "").replace(/\D/g, "");
-    window.open("https://wa.me/" + (digits ? "549" + digits : "") + "?text=" + encodeURIComponent(c.mensaje), "mt90_club_whatsapp");
+    window.open("https://wa.me/" + (digits ? "549" + digits : "") + "?text=" + encodeURIComponent(mensaje || c.mensaje), "mt90_club_whatsapp");
   }
   async function marcar(c) {
     setMarcando(c.id);
@@ -526,7 +526,10 @@ function ClubEnvio() {
 
   return (
     <div className="fade-in">
-      <p className="tq-muted" style={{ marginBottom: 14 }}>{datos.periodo} · {contactos.filter((c) => c.enviado).length} de {contactos.length} ya enviados</p>
+      <p className="tq-muted" style={{ marginBottom: 14 }}>
+        {datos.periodo} · {contactos.filter((c) => c.enviado).length} de {contactos.length} ya enviados
+        {datos.tieneVideo && ` · ${datos.vistosVideo} vieron el video`}
+      </p>
       {contactos.map((c) => (
         <div className="club-row" key={c.id}>
           <div className="club-row-main">
@@ -542,6 +545,9 @@ function ClubEnvio() {
                 <button className="club-btn" disabled={marcando === c.id} onClick={() => marcar(c)}>{marcando === c.id ? "…" : "Marcar enviado"}</button>
               </React.Fragment>
             )}
+            {datos.tieneVideo && c.mensajeVideo && (
+              <button className="club-btn-secundario" onClick={() => abrirWhatsapp(c, c.mensajeVideo)}>Enviar video</button>
+            )}
           </div>
         </div>
       ))}
@@ -552,12 +558,16 @@ function ClubEnvio() {
 /* ── Mi perfil (color + teléfono para la página pública) ─────────────── */
 const CLUB_MENSAJE_ENVIO_DEFECTO =
   "¡Hola, {nombre}! este diciembre el {club} entrega regalos antes de las Fiestas 🎄 Ya tenés {puntos} puntos, y los podés cambiar por premios. Cupos limitados, hasta el 22/12. Entrá acá 👉 {link}";
+const CLUB_MENSAJE_VIDEO_DEFECTO = "¡Hola, {nombre}! Te comparto este video 😄 👉 {link}";
 
 function ClubPerfil() {
   const [color, setColor] = useStateCL("#E0633A");
   const [telefono, setTelefono] = useStateCL("");
   const [nombreClub, setNombreClub] = useStateCL("");
   const [mensajeEnvio, setMensajeEnvio] = useStateCL("");
+  const [mensajeVideo, setMensajeVideo] = useStateCL("");
+  const [tieneVideo, setTieneVideo] = useStateCL(false);
+  const [videoPoster, setVideoPoster] = useStateCL("");
   const [guardando, setGuardando] = useStateCL(false);
   const [msg, setMsg] = useStateCL("");
 
@@ -565,6 +575,8 @@ function ClubPerfil() {
     window.CRM_API.get("/club/perfil").then((r) => {
       setColor(r.color || "#E0633A"); setTelefono(r.telefono || ""); setNombreClub(r.nombre_club || "");
       setMensajeEnvio(r.mensaje_envio || CLUB_MENSAJE_ENVIO_DEFECTO);
+      setMensajeVideo(r.mensaje_video || CLUB_MENSAJE_VIDEO_DEFECTO);
+      setTieneVideo(!!r.tiene_video); setVideoPoster(r.video_poster || "");
     }).catch(() => {});
   }, []);
 
@@ -572,7 +584,10 @@ function ClubPerfil() {
     setGuardando(true);
     setMsg("");
     try {
-      await window.CRM_API.put("/club/perfil", { color, telefono: telefono.trim(), nombre_club: nombreClub.trim(), mensaje_envio: mensajeEnvio.trim() });
+      await window.CRM_API.put("/club/perfil", {
+        color, telefono: telefono.trim(), nombre_club: nombreClub.trim(),
+        mensaje_envio: mensajeEnvio.trim(), mensaje_video: mensajeVideo.trim(),
+      });
       setMsg("Guardado.");
     } catch (e) { setMsg("Error: " + e.message); }
     setGuardando(false);
@@ -596,6 +611,23 @@ function ClubPerfil() {
         <label>Mensaje de "Envío del mes" <span className="opt">· usá {"{nombre}"}, {"{puntos}"}, {"{club}"} y {"{link}"}, se completan solos</span></label>
         <textarea className="club-input" rows={5} value={mensajeEnvio} onChange={(e) => setMensajeEnvio(e.target.value)} placeholder={CLUB_MENSAJE_ENVIO_DEFECTO} />
       </div>
+      <div className="club-field">
+        <label>Video del Club <span className="opt">· se carga por soporte, no se sube desde aquí</span></label>
+        {tieneVideo ? (
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {videoPoster && <img src={videoPoster} alt="" style={{ width: 54, height: 54, borderRadius: 10, objectFit: "cover" }} />}
+            <span className="dif-chip dif-chip-buena">Video cargado</span>
+          </div>
+        ) : (
+          <span className="tq-muted">Todavía no tenés un video cargado.</span>
+        )}
+      </div>
+      {tieneVideo && (
+        <div className="club-field">
+          <label>Mensaje para enviar el video <span className="opt">· usá {"{nombre}"} y {"{link}"}, se completan solos</span></label>
+          <textarea className="club-input" rows={3} value={mensajeVideo} onChange={(e) => setMensajeVideo(e.target.value)} placeholder={CLUB_MENSAJE_VIDEO_DEFECTO} />
+        </div>
+      )}
       <button className="club-btn" disabled={guardando} onClick={guardar}>{guardando ? "Guardando…" : "Guardar"}</button>
       {msg && <p className="tq-muted" style={{ marginTop: 8 }}>{msg}</p>}
     </div>

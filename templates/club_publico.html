@@ -51,8 +51,12 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;border-radius:12px
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .foot{font-size:12px;color:var(--mut);text-align:center;line-height:1.6}
 .foot a{color:var(--mut)}
+.vidwrap{border-radius:20px;overflow:hidden;background:#000}
+.vidwrap video{width:100%;display:block;max-height:70vh}
 @media (max-width:520px){.bal .num{font-size:21px}.ben{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
+
+<div class="vidwrap" id="vidWrap" style="display:none"><video id="vid" controls playsinline preload="metadata"></video></div>
 
 <div class="card hero">
   <div class="eyebrow" id="club"></div>
@@ -101,6 +105,19 @@ input[type=text]{width:100%;min-height:44px;padding:10px 12px;border-radius:12px
 const TOKEN = {{ token|tojson }};
 const D = {{ datos_json|safe }};
 const $=s=>document.querySelector(s); const fmt=n=>n.toLocaleString('es-AR');
+
+if (D.videoUrl) {
+  $('#vidWrap').style.display = 'block';
+  const vid = $('#vid');
+  vid.src = D.videoUrl;
+  if (D.videoPoster) vid.poster = D.videoPoster;
+  let avisado = false;
+  vid.addEventListener('play', () => {
+    if (avisado) return;
+    avisado = true;
+    fetch('/club/' + TOKEN + '/video_evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'play' }) }).catch(() => {});
+  });
+}
 
 $('#club').textContent = D.nombreClub ? D.nombreClub : ('Club de referidos · ' + D.agente);
 $('#hola').textContent='Hola, '+D.contacto;

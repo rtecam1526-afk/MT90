@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ og_titulo }}</title>
+<meta property="og:title" content="{{ og_titulo }}">
+<meta property="og:description" content="{{ og_descripcion }}">
+{% if poster_absoluta %}<meta property="og:image" content="{{ poster_absoluta }}">{% endif %}
+<meta property="og:type" content="video.other">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:#101117;color:#F2F3F7;font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));gap:14px}
+.vidwrap{border-radius:18px;overflow:hidden;background:#000}
+.vidwrap video{width:100%;display:block;max-height:75vh}
+h1{font-size:19px;margin:4px 2px 0;font-weight:700}
+.wa{margin-top:auto;min-height:52px;border:none;border-radius:14px;background:#22C55E;color:#06210F;font:inherit;font-weight:800;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+</style></head><body><div class="wrap">
+
+<div class="vidwrap"><video id="vid" controls playsinline preload="metadata" {% if poster_url %}poster="{{ poster_url }}"{% endif %} src="{{ video_url }}"></video></div>
+<h1>{{ nombre_agente }}</h1>
+{% if whatsapp %}<a class="wa" href="https://wa.me/{{ whatsapp }}">Escribirle por WhatsApp</a>{% endif %}
+
+</div>
+<script>
+const TOKEN = {{ token|tojson }};
+if (TOKEN) {
+  let avisado = false;
+  document.getElementById('vid').addEventListener('play', () => {
+    if (avisado) return;
+    avisado = true;
+    fetch('/club/' + TOKEN + '/video_evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'play' }) }).catch(() => {});
+  });
+}
+</script>
+</body></html>
