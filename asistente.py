@@ -2409,25 +2409,10 @@ def club_pagina_publica(token):
     )
 
 
-@app.route("/club/<token>/encuesta", methods=["POST"])
-def club_enviar_encuesta(token):
-    r = _req.get(
-        f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
-        params={"club_token": f"eq.{token}", "select": "id,agente,club_activo"}, timeout=10,
-    )
-    contacto = (r.json() or [None])[0] if r.ok else None
-    if not contacto or not contacto.get("club_activo"):
-        return {"error": "No encontrado"}, 404
-
-    data = request.get_json(silent=True) or {}
-    atencion = data.get("atencion")
-    mudanza = data.get("mudanza")
-    conoce = data.get("conoce")
-    referido_nombre = (data.get("referido_nombre") or "").strip() or None
-    referido_telefono = (data.get("referido_telefono") or "").strip() or None
-    referido_email = (data.get("referido_email") or "").strip() or None
-    if atencion not in (1, 2, 3, 4, 5) or mudanza not in ("si", "tal_vez", "no") or conoce not in ("si", "no"):
-        return {"error": "Respuestas inválidas"}, 400
+def _club_guardar_respuesta_encuesta(contacto, atencion, mudanza, conoce, referido_nombre, referido_telefono, referido_email, origen="encuesta"):
+    """Guarda una respuesta de encuesta y otorga los puntos correspondientes.
+    Compartida entre el formulario público (el contacto responde solo) y la
+    carga manual (el agente anota lo que le contestaron por WhatsApp)."""
     # Para que cuente como referido hace falta un dato de contacto real —
     # un nombre solo no alcanza (no se puede validar ni contactar a nadie).
     # El frontend ya exige esto antes de habilitar "Enviar", esto es el
@@ -2498,11 +2483,86 @@ def club_enviar_encuesta(token):
                 f"{SUPABASE_URL}/rest/v1/recomendaciones", headers={**_supa_hdrs(), "Prefer": "return=minimal"},
                 json={
                     "contacto_que_recomienda_id": contacto["id"], "contacto_recomendado_id": recomendado_id,
-                    "agente": contacto["agente"], "estado": "recibida", "origen": "encuesta", "validada": False,
+                    "agente": contacto["agente"], "estado": "recibida", "origen": origen, "validada": False,
                 }, timeout=10,
             )
 
     return {"ok": True, "puntos_otorgados": puntos, "ya_habia_respondido": ya_este_mes}
+
+
+@app.route("/club/<token>/encuesta", methods=["POST"])
+def club_enviar_encuesta(token):
+    r = _req.get(
+        f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
+        params={"club_token": f"eq.{token}", "select": "id,agente,club_activo"}, timeout=10,
+    )
+    contacto = (r.json() or [None])[0] if r.ok else None
+    if not contacto or not contacto.get("club_activo"):
+        return {"error": "No encontrado"}, 404
+
+    data = request.get_json(silent=True) or {}
+    atencion = data.get("atencion")
+    mudanza = data.get("mudanza")
+    conoce = data.get("conoce")
+    referido_nombre = (data.get("referido_nombre") or "").strip() or None
+    referido_telefono = (data.get("referido_telefono") or "").strip() or None
+    referido_email = (data.get("referido_email") or "").strip() or None
+    if atencion not in (1, 2, 3, 4, 5) or mudanza not in ("si", "tal_vez", "no") or conoce not in ("si", "no"):
+        return {"error": "Respuestas inválidas"}, 400
+    return _club_guardar_respuesta_encuesta(contacto, atencion, mudanza, conoce, referido_nombre, referido_telefono, referido_email, origen="encuesta")
+
+
+@app.route("/club/contactos/<int:cid>/respuesta_manual", methods=["POST"])
+@login_required
+def club_respuesta_manual(cid):
+    """Carga lo que el contacto contestó por WhatsApp (sin pasar por el
+    link). Si todavía no estaba en el Club, lo inscribe de paso — no tiene
+    sentido pedirle que conteste y después no poder darle los puntos."""
+    agente_key = session.get("agente_key", "")
+    r = _req.get(
+        f"{SUPABASE_URL}/rest/v1/contactos", headers=_supa_hdrs(),
+        params={"id": f"eq.{cid}", "agente": f"eq.{agente_key}", "select": "id,agente,club_activo,club_token,etapa"}, timeout=10,
+    )
+    contacto = (r.json() or [None])[0] if r.ok else None
+    if not contacto:
+        return {"error": "No encontrado"}, 404
+
+    data = request.get_json(silent=True) or {}
+    mudanza = data.get("mudanza")
+    referido_nombre = (data.get("referido_nombre") or "").strip() or None
+    referido_telefono = (data.get("referido_telefono") or "").strip() or None
+    referido_email = (data.get("referido_email") or "").strip() or None
+    if mudanza not in ("si", "tal_vez", "no"):
+        return {"error": "Respuesta inválida"}, 400
+    conoce = "si" if referido_nombre else "no"
+
+    if not contacto.get("club_activo"):
+        token = contacto.get("club_token") or _club_generar_token()
+        _req.patch(
+            f"{SUPABASE_URL}/rest/v1/contactos", headers={**_supa_hdrs(), "Prefer": "return=minimal"},
+            params={"id": f"eq.{cid}"},
+            json={"club_activo": True, "club_fecha_alta": datetime.datetime.now().isoformat(), "club_token": token},
+            timeout=10,
+        )
+        rb = _req.get(
+            f"{SUPABASE_URL}/rest/v1/movimientos_puntos", headers=_supa_hdrs(),
+            params={"contacto_id": f"eq.{cid}", "motivo": "eq.bienvenida_club", "select": "id", "limit": "1"}, timeout=10,
+        )
+        if not (rb.ok and rb.json()):
+            _club_registrar_movimiento(cid, agente_key, CLUB_PUNTOS_BIENVENIDA, "bienvenida_club")
+
+    resultado = _club_guardar_respuesta_encuesta(contacto, None, mudanza, conoce, referido_nombre, referido_telefono, referido_email, origen="manual")
+    if isinstance(resultado, tuple):
+        return resultado
+
+    quiere_operar = mudanza in ("si", "tal_vez")
+    if quiere_operar and (contacto.get("etapa") or "").lower() != "caliente":
+        _req.patch(
+            f"{SUPABASE_URL}/rest/v1/contactos", headers={**_supa_hdrs(), "Prefer": "return=minimal"},
+            params={"id": f"eq.{cid}"}, json={"etapa": "Caliente"}, timeout=10,
+        )
+    resultado["quiere_operar"] = quiere_operar
+    return resultado
 
 
 @app.route("/club/<token>/canjear", methods=["POST"])

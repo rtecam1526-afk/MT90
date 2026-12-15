@@ -31,7 +31,7 @@ function UndoToast({ texto, onDeshacer, onFin }) {
   return (
     <div className="club-undo">
       <span>{texto}</span>
-      <button onClick={() => { onDeshacer(); onFin(); }}>Deshacer</button>
+      {onDeshacer && <button onClick={() => { onDeshacer(); onFin(); }}>Deshacer</button>}
     </div>
   );
 }
@@ -69,6 +69,69 @@ function ClubBienvenidaModal({ info, onClose }) {
   );
 }
 
+/* ── Carga manual de respuesta (le contestó por WhatsApp, sin link) ───── */
+function ClubRespuestaManualModal({ contacto, onClose, onGuardada }) {
+  const [mudanza, setMudanza] = useStateCL("");
+  const [referidoNombre, setReferidoNombre] = useStateCL("");
+  const [referidoTelefono, setReferidoTelefono] = useStateCL("");
+  const [referidoEmail, setReferidoEmail] = useStateCL("");
+  const [guardando, setGuardando] = useStateCL(false);
+  const [error, setError] = useStateCL(null);
+
+  async function guardar() {
+    if (!mudanza) { setError("Elegí una opción"); return; }
+    setGuardando(true);
+    setError(null);
+    try {
+      const r = await window.CRM_API.post(`/club/contactos/${contacto.id}/respuesta_manual`, {
+        mudanza, referido_nombre: referidoNombre.trim() || null,
+        referido_telefono: referidoTelefono.trim() || null, referido_email: referidoEmail.trim() || null,
+      });
+      onGuardada(r);
+    } catch (e) { setError(e.message); setGuardando(false); }
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="m-kicker">Club de referidos</div>
+        <h2>Cargar lo que contestó {(contacto.nombre || "").split(" ")[0] || ""}</h2>
+        <p className="aj-tip">Para cuando te respondió por WhatsApp directamente, sin pasar por el link.</p>
+        <div className="club-field">
+          <label>¿Piensa comprar, vender o alquilar?</label>
+          <select className="club-input" value={mudanza} onChange={(e) => setMudanza(e.target.value)}>
+            <option value="">Elegir…</option>
+            <option value="si">Sí</option>
+            <option value="tal_vez">Tal vez</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div className="club-field">
+          <label>¿Le dio el nombre de alguien? (opcional)</label>
+          <input className="club-input" placeholder="Nombre" value={referidoNombre} onChange={(e) => setReferidoNombre(e.target.value)} />
+        </div>
+        {referidoNombre.trim() && (
+          <React.Fragment>
+            <div className="club-field">
+              <label>Teléfono del referido</label>
+              <input className="club-input" placeholder="Teléfono" value={referidoTelefono} onChange={(e) => setReferidoTelefono(e.target.value)} />
+            </div>
+            <div className="club-field">
+              <label>Email del referido (opcional)</label>
+              <input className="club-input" placeholder="Email" value={referidoEmail} onChange={(e) => setReferidoEmail(e.target.value)} />
+            </div>
+          </React.Fragment>
+        )}
+        {error && <p className="club-error">{error}</p>}
+        <div className="modal-actions">
+          <button className="club-btn-secundario" onClick={onClose} disabled={guardando}>Cancelar</button>
+          <button className="club-btn" onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : "Guardar respuesta"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Inscripción al club ──────────────────────────────────────────────── */
 function ClubInscripcion() {
   const [contactos, setContactos] = useStateCL(null);
@@ -80,6 +143,7 @@ function ClubInscripcion() {
   const [bienvenida, setBienvenida] = useStateCL(null);
   const [nombreClub, setNombreClub] = useStateCL("Club de referidos");
   const [filtroPuntos, setFiltroPuntos] = useStateCL("todos");
+  const [respuestaManual, setRespuestaManual] = useStateCL(null);
 
   function cargar() {
     window.CRM_API.get("/club/contactos").then((r) => setContactos(r.contactos || [])).catch(() => setContactos([]));
@@ -176,6 +240,7 @@ function ClubInscripcion() {
             <div className="club-row-sub">{c.club_activo ? `${c.saldo} puntos` : (c.telefono || "sin teléfono")}</div>
           </div>
           <div className="club-row-actions">
+            <button className="club-btn-secundario" onClick={() => setRespuestaManual(c)}>Cargar respuesta</button>
             {c.club_activo ? (
               <React.Fragment>
                 <button className="club-btn-secundario" onClick={() => copiarLink(c)}>{copiadoId === c.id ? "¡Copiado!" : "Copiar link"}</button>
@@ -189,6 +254,17 @@ function ClubInscripcion() {
       ))}
       {undo && <UndoToast texto={undo.texto} onDeshacer={undo.onDeshacer} onFin={() => setUndo(null)} />}
       {bienvenida && <ClubBienvenidaModal info={bienvenida} onClose={() => setBienvenida(null)} />}
+      {respuestaManual && (
+        <ClubRespuestaManualModal
+          contacto={respuestaManual}
+          onClose={() => setRespuestaManual(null)}
+          onGuardada={(r) => {
+            setRespuestaManual(null);
+            cargar();
+            setUndo({ texto: `Respuesta cargada · +${r.puntos_otorgados} puntos${r.quiere_operar ? " · marcado como Caliente para llamar" : ""}` });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -476,15 +552,18 @@ function ClubRespuestas() {
       {respuestas && respuestas.map((r) => {
         const senal = r.mudanza === "si" || r.conoce === "si" ? "fuerte" : r.mudanza === "tal_vez" ? "media" : null;
         const sinReferido = senal && !r.recomienda_a;
+        const quiereOperar = r.mudanza === "si" || r.mudanza === "tal_vez";
         return (
           <div className="club-row" key={r.contacto_id + "-" + r.periodo}>
             <div className="club-row-main">
               <div className="club-row-title">
                 {r.nombre}
+                {quiereOperar && <span className="club-badge-250" style={{ background: "#dc2626" }}>quiere operar — llamar</span>}
                 {sinReferido && <span className="club-badge-250" style={{ background: senal === "fuerte" ? "#dc2626" : "#d97706" }}>sin referido</span>}
               </div>
               <div className="club-row-sub">
-                {CLUB_MUDANZA_LABEL[r.mudanza] || "—"} · {r.conoce === "si" ? "conoce a alguien" : "no conoce a nadie"} · atención {r.atencion}/5
+                {CLUB_MUDANZA_LABEL[r.mudanza] || "—"} · {r.conoce === "si" ? "conoce a alguien" : "no conoce a nadie"}
+                {r.atencion ? ` · atención ${r.atencion}/5` : ""}
                 {r.recomienda_a ? ` · recomendó a ${r.recomienda_a}` : ""} · {r.periodo}
               </div>
             </div>
