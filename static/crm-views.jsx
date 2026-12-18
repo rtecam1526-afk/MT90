@@ -361,10 +361,10 @@ function ClasificarRapido({ contactos, onClose, onUpdate }) {
   );
 }
 
-function Cartera({ data, onOpen, onUpdate }) {
+function Cartera({ data, onOpen, onUpdate, filtroInicial }) {
   const [q, setQ] = useStateV("");
   const [clasificando, setClasificando] = useStateV(false);
-  const [filtroEtapa, setFiltroEtapa] = useStateV("todos");
+  const [filtroEtapa, setFiltroEtapa] = useStateV(filtroInicial || "todos");
   const sinClasificar = data.cartera.sin || [];
   const all = [
     ...data.cartera.caliente,

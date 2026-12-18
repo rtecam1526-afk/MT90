@@ -126,9 +126,12 @@
 }
 .camp-resumen-tile {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: var(--cs, var(--surface-2)); border-radius: var(--radius);
-  padding: 14px 10px;
+  background: var(--cs, var(--surface-2)); border: none; border-radius: var(--radius);
+  padding: 14px 10px; cursor: pointer; font-family: inherit;
+  transition: transform .12s ease, filter .14s ease;
 }
+.camp-resumen-tile:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.camp-resumen-tile:active { transform: translateY(0); }
 .camp-resumen-n {
   font-family: var(--font-display); font-size: calc(24px * var(--fs-scale));
   font-weight: 700; color: var(--c, var(--ink));

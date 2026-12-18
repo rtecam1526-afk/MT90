@@ -56,7 +56,7 @@ function descargarImagen(dataUrl, titulo) {
   document.body.removeChild(a);
 }
 
-function Campanas({ data, onWhatsapp }) {
+function Campanas({ data, onWhatsapp, onVerEtapa }) {
   const camp = data.campanas;
   const [enviando,    setEnviando]    = useStateC(null);
   const [nuevaOpen,   setNuevaOpen]   = useStateC(false);
@@ -176,24 +176,25 @@ function Campanas({ data, onWhatsapp }) {
         <p>Un saludo a tiempo mantiene viva la relación. Yo te preparo el mensaje y te guío para enviarlo a tu cartera, uno por uno.</p>
       </div>
 
-      {/* A quién le podés mandar — división de la cartera por etapa */}
+      {/* A quién le podés mandar — división de la cartera por etapa.
+          Cada cuadro lleva a Cartera ya filtrada por esa etapa. */}
       <div className="camp-resumen">
-        <div className="camp-resumen-tile" style={{ '--c': 'var(--caliente)', '--cs': 'var(--caliente-soft)' }}>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--caliente)', '--cs': 'var(--caliente-soft)' }} onClick={() => onVerEtapa && onVerEtapa('caliente')}>
           <span className="camp-resumen-n">{nCaliente}</span>
           <span className="camp-resumen-lbl">Caliente</span>
-        </div>
-        <div className="camp-resumen-tile" style={{ '--c': 'var(--media)', '--cs': 'var(--media-soft)' }}>
+        </button>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--media)', '--cs': 'var(--media-soft)' }} onClick={() => onVerEtapa && onVerEtapa('media')}>
           <span className="camp-resumen-n">{nMedia}</span>
           <span className="camp-resumen-lbl">Tibio</span>
-        </div>
-        <div className="camp-resumen-tile" style={{ '--c': 'var(--fria)', '--cs': 'var(--fria-soft)' }}>
+        </button>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--fria)', '--cs': 'var(--fria-soft)' }} onClick={() => onVerEtapa && onVerEtapa('fria')}>
           <span className="camp-resumen-n">{nFria}</span>
           <span className="camp-resumen-lbl">Frío</span>
-        </div>
-        <div className="camp-resumen-tile camp-resumen-tile-total">
+        </button>
+        <button type="button" className="camp-resumen-tile camp-resumen-tile-total" onClick={() => onVerEtapa && onVerEtapa('todos')}>
           <span className="camp-resumen-n">{data.carteraQueue.length}</span>
           <span className="camp-resumen-lbl">Cartera total</span>
-        </div>
+        </button>
       </div>
 
       {/* Nueva campaña personalizada */}

@@ -48,6 +48,7 @@ function App() {
   const data = useMemoA(() => window.buildCrmData(rawContacts, done), [rawContacts, done]);
 
   const [tab, setTab] = useStateA("hoy");
+  const [carteraFiltro, setCarteraFiltro] = useStateA("todos");
   const [recorriendo, setRecorriendo] = useStateA(false);
   const [forceEnfoque, setForceEnfoque] = useStateA(false);
   const [modal, setModal] = useStateA(false);
@@ -219,7 +220,7 @@ function App() {
             Club
           </button>
           {!t.esconderCartera && (
-            <button className={tab === "cartera" ? "active" : ""} onClick={() => setTab("cartera")}>
+            <button className={tab === "cartera" ? "active" : ""} onClick={() => { setCarteraFiltro("todos"); setTab("cartera"); }}>
               Cartera
             </button>
           )}
@@ -254,10 +255,10 @@ function App() {
             onOpen={openDetalle} onIrHoy={() => { setTab("hoy"); setForceEnfoque(false); }}
             onRevision={() => setRevision(true)} />
         )}
-        {tab === "cartera" && !recorriendo && <Cartera data={data} onOpen={openDetalle} onWhatsapp={onWhatsapp} onToggleDone={toggleDone} done={done} onUpdate={loadContacts} />}
+        {tab === "cartera" && !recorriendo && <Cartera data={data} onOpen={openDetalle} onWhatsapp={onWhatsapp} onToggleDone={toggleDone} done={done} onUpdate={loadContacts} filtroInicial={carteraFiltro} />}
         {tab === "cartera" && recorriendo && window.CarteraRecorrer && React.createElement(window.CarteraRecorrer, { data: data, done: done, onToggleDone: toggleDone, onWhatsapp: onWhatsapp, onSalir: () => setRecorriendo(false) })}
         {tab === "agente" && <AgenteIA data={data} onWhatsapp={onWhatsapp} />}
-        {tab === "campanas" && <Campanas data={data} onWhatsapp={onWhatsapp} />}
+        {tab === "campanas" && <Campanas data={data} onWhatsapp={onWhatsapp} onVerEtapa={(etapa) => { setCarteraFiltro(etapa); setTab("cartera"); }} />}
         {tab === "semaforo" && window.Semaforo && <Semaforo data={data} done={done} />}
         {tab === "evolucion" && window.MiEvolucion && <MiEvolucion data={data} />}
         {tab === "teamquest" && window.TeamQuest && <TeamQuest agenteNombre={data.agente} />}
