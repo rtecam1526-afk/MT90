@@ -121,6 +121,29 @@
 }
 .camp-head p { color: var(--muted); font-size: calc(16px * var(--fs-scale)); margin: 0; max-width: 580px; line-height: 1.5; }
 
+.camp-resumen {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+}
+.camp-resumen-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: var(--cs, var(--surface-2)); border-radius: var(--radius);
+  padding: 14px 10px;
+}
+.camp-resumen-n {
+  font-family: var(--font-display); font-size: calc(24px * var(--fs-scale));
+  font-weight: 700; color: var(--c, var(--ink));
+}
+.camp-resumen-lbl {
+  font-size: calc(12.5px * var(--fs-scale)); font-weight: 600; color: var(--muted);
+}
+.camp-resumen-tile-total {
+  background: var(--surface); border: 1px solid var(--line);
+}
+.camp-resumen-tile-total .camp-resumen-n { color: var(--ink); }
+@media (max-width: 560px) {
+  .camp-resumen { grid-template-columns: repeat(2, 1fr); }
+}
+
 .camp-feature {
   background: var(--surface);
   border: 1px solid var(--line);

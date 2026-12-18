@@ -165,11 +165,35 @@ function Campanas({ data, onWhatsapp }) {
   const prox = camp.proxima;
   const agente = data.agente || 'Gabriela';
 
+  const nCaliente = data.carteraQueue.filter(c => c.etapa === 'caliente').length;
+  const nMedia    = data.carteraQueue.filter(c => c.etapa === 'media').length;
+  const nFria     = data.carteraQueue.filter(c => c.etapa === 'fria').length;
+
   return (
     <div className="camp fade-in">
       <div className="camp-head">
         <h1>Fechas especiales</h1>
         <p>Un saludo a tiempo mantiene viva la relación. Yo te preparo el mensaje y te guío para enviarlo a tu cartera, uno por uno.</p>
+      </div>
+
+      {/* A quién le podés mandar — división de la cartera por etapa */}
+      <div className="camp-resumen">
+        <div className="camp-resumen-tile" style={{ '--c': 'var(--caliente)', '--cs': 'var(--caliente-soft)' }}>
+          <span className="camp-resumen-n">{nCaliente}</span>
+          <span className="camp-resumen-lbl">Caliente</span>
+        </div>
+        <div className="camp-resumen-tile" style={{ '--c': 'var(--media)', '--cs': 'var(--media-soft)' }}>
+          <span className="camp-resumen-n">{nMedia}</span>
+          <span className="camp-resumen-lbl">Tibio</span>
+        </div>
+        <div className="camp-resumen-tile" style={{ '--c': 'var(--fria)', '--cs': 'var(--fria-soft)' }}>
+          <span className="camp-resumen-n">{nFria}</span>
+          <span className="camp-resumen-lbl">Frío</span>
+        </div>
+        <div className="camp-resumen-tile camp-resumen-tile-total">
+          <span className="camp-resumen-n">{data.carteraQueue.length}</span>
+          <span className="camp-resumen-lbl">Cartera total</span>
+        </div>
       </div>
 
       {/* Nueva campaña personalizada */}
