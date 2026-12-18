@@ -56,9 +56,16 @@ function descargarImagen(dataUrl, titulo) {
   document.body.removeChild(a);
 }
 
-function Campanas({ data, onWhatsapp, onVerEtapa }) {
+const ETAPA_LABEL_C = { caliente: 'Caliente', media: 'Tibio', fria: 'Frío', todos: 'toda tu cartera' };
+
+function Campanas({ data, onWhatsapp }) {
   const camp = data.campanas;
   const [enviando,    setEnviando]    = useStateC(null);
+  // Cuadro de etapa tocado en el resumen de arriba — abre la lista de esos
+  // contactos ACÁ MISMO, sin cambiar de pestaña, para no perder el hilo de
+  // "a quién le mando la campaña" (antes llevaba a Cartera y quedaba
+  // desconectado del envío).
+  const [verEtapa,    setVerEtapa]    = useStateC(null); // null | 'caliente' | 'media' | 'fria' | 'todos'
   const [nuevaOpen,   setNuevaOpen]   = useStateC(false);
   const [nuevaTitulo, setNuevaTitulo] = useStateC('');
   const [nuevaMensaje,setNuevaMensaje]= useStateC('');
@@ -165,9 +172,22 @@ function Campanas({ data, onWhatsapp, onVerEtapa }) {
   const prox = camp.proxima;
   const agente = data.agente || 'Gabriela';
 
-  const nCaliente = data.carteraQueue.filter(c => c.etapa === 'caliente').length;
-  const nMedia    = data.carteraQueue.filter(c => c.etapa === 'media').length;
-  const nFria     = data.carteraQueue.filter(c => c.etapa === 'fria').length;
+  const porEtapaC = (k) => k === 'todos' ? data.carteraQueue : data.carteraQueue.filter(c => c.etapa === k);
+  const nCaliente = porEtapaC('caliente').length;
+  const nMedia    = porEtapaC('media').length;
+  const nFria     = porEtapaC('fria').length;
+
+  // Para mandarle una campaña justo a este grupo desde el panel: toma la
+  // campaña elegida tal cual (mismo mensaje/imagen) pero le pisa el
+  // etapa_objetivo por el del cuadro tocado, así la cola sale filtrada a
+  // ese grupo sin tener que editar la campaña guardada.
+  function enviarAEtapa(campana, etapa) {
+    const etapa_objetivo = etapa === 'todos' ? null : etapa;
+    const campanaConEtapa = { ...campana, etapa_objetivo };
+    setEnviando({ ...campanaConEtapa, alcance: queuePara(data, campanaConEtapa).length });
+  }
+
+  const opcionesEnvio = [...guardadas, ...(prox ? [prox] : [])];
 
   return (
     <div className="camp fade-in">
@@ -177,25 +197,55 @@ function Campanas({ data, onWhatsapp, onVerEtapa }) {
       </div>
 
       {/* A quién le podés mandar — división de la cartera por etapa.
-          Cada cuadro lleva a Cartera ya filtrada por esa etapa. */}
+          Al tocar un cuadro se abre la lista y, si hay campañas guardadas,
+          un acceso directo para mandársela a ese mismo grupo. */}
       <div className="camp-resumen">
-        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--caliente)', '--cs': 'var(--caliente-soft)' }} onClick={() => onVerEtapa && onVerEtapa('caliente')}>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--caliente)', '--cs': 'var(--caliente-soft)' }} onClick={() => setVerEtapa(verEtapa === 'caliente' ? null : 'caliente')}>
           <span className="camp-resumen-n">{nCaliente}</span>
           <span className="camp-resumen-lbl">Caliente</span>
         </button>
-        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--media)', '--cs': 'var(--media-soft)' }} onClick={() => onVerEtapa && onVerEtapa('media')}>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--media)', '--cs': 'var(--media-soft)' }} onClick={() => setVerEtapa(verEtapa === 'media' ? null : 'media')}>
           <span className="camp-resumen-n">{nMedia}</span>
           <span className="camp-resumen-lbl">Tibio</span>
         </button>
-        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--fria)', '--cs': 'var(--fria-soft)' }} onClick={() => onVerEtapa && onVerEtapa('fria')}>
+        <button type="button" className="camp-resumen-tile" style={{ '--c': 'var(--fria)', '--cs': 'var(--fria-soft)' }} onClick={() => setVerEtapa(verEtapa === 'fria' ? null : 'fria')}>
           <span className="camp-resumen-n">{nFria}</span>
           <span className="camp-resumen-lbl">Frío</span>
         </button>
-        <button type="button" className="camp-resumen-tile camp-resumen-tile-total" onClick={() => onVerEtapa && onVerEtapa('todos')}>
+        <button type="button" className="camp-resumen-tile camp-resumen-tile-total" onClick={() => setVerEtapa(verEtapa === 'todos' ? null : 'todos')}>
           <span className="camp-resumen-n">{data.carteraQueue.length}</span>
           <span className="camp-resumen-lbl">Cartera total</span>
         </button>
       </div>
+
+      {verEtapa && (
+        <div className="camp-etapa-panel">
+          <div className="camp-etapa-panel-head">
+            <h3>{ETAPA_LABEL_C[verEtapa]} · {porEtapaC(verEtapa).length} contacto{porEtapaC(verEtapa).length === 1 ? '' : 's'}</h3>
+            <button className="camp-guardada-del" onClick={() => setVerEtapa(null)} title="Cerrar">✕</button>
+          </div>
+          <div className="camp-etapa-lista">
+            {porEtapaC(verEtapa).map(c => (
+              <div className="camp-etapa-item" key={c.id}>
+                <span className="camp-etapa-item-nombre">{c.nombre}</span>
+                <span className="camp-etapa-item-tel">{c.telefono}</span>
+              </div>
+            ))}
+          </div>
+          {opcionesEnvio.length > 0 ? (
+            <div className="camp-etapa-enviar">
+              <div className="camp-agenda-label" style={{ marginBottom: 8 }}>Mandarle una campaña a este grupo</div>
+              {opcionesEnvio.map(g => (
+                <button key={g.id} className="camp-agenda-btn" style={{ marginRight: 8, marginBottom: 8 }} onClick={() => enviarAEtapa(g, verEtapa)}>
+                  Enviarles "{g.titulo}"
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="tq-muted">Todavía no tenés ninguna campaña guardada — creá una con "+ Nueva campaña" y después volvé acá para mandársela a este grupo.</p>
+          )}
+        </div>
+      )}
 
       {/* Nueva campaña personalizada */}
       <div className="camp-nueva">

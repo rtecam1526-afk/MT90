@@ -147,6 +147,34 @@
   .camp-resumen { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* Panel inline del cuadro de etapa tocado (se queda en Campañas, no navega) */
+.camp-etapa-panel {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-sm);
+}
+.camp-etapa-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.camp-etapa-panel-head h3 {
+  font-family: var(--font-display); font-size: calc(17px * var(--fs-scale));
+  font-weight: 700; margin: 0;
+}
+.camp-etapa-lista {
+  max-height: 220px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+.camp-etapa-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 14px; font-size: calc(14px * var(--fs-scale));
+  border-bottom: 1px solid var(--line);
+}
+.camp-etapa-item:last-child { border-bottom: none; }
+.camp-etapa-item-nombre { font-weight: 600; }
+.camp-etapa-item-tel { color: var(--muted); font-size: calc(13px * var(--fs-scale)); }
+.camp-etapa-enviar { display: flex; flex-direction: column; }
+
 .camp-feature {
   background: var(--surface);
   border: 1px solid var(--line);
