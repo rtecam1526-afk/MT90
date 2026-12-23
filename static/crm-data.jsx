@@ -250,6 +250,8 @@ window.buildCrmData = function(contacts, done) {
       antecedente:      c.antecedente || '',
       proximaAccion:        c.proxima_accion || '',
       proximaFechaAccion:   c.fecha_proxima_accion || '',
+      respuestaTipo:        c.respuesta_tipo || '',
+      respuestaNota:        c.respuesta_nota || '',
       diasSinContacto,
       dias:             diasSinContacto,
       cumple,

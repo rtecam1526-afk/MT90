@@ -265,7 +265,7 @@ function App() {
         {tab === "difusion" && window.Difusion && <Difusion />}
         {tab === "duenovende" && window.DuenoVende && <DuenoVende />}
         {tab === "visitas" && window.Visitas && <Visitas />}
-        {tab === "club" && window.Club && <Club />}
+        {tab === "club" && window.Club && <Club data={data} />}
       </main>
 
       {detalle && (

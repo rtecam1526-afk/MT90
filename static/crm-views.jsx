@@ -650,6 +650,8 @@ function ContactoDetalle({ c, done, onToggleDone, onWhatsapp, onClose, onUpdate 
   const necesidad = c.necesidad || c.nota || "";
   const [accion, setAccion] = useStateV(c.proximaAccion || "");
   const [etapa, setEtapa] = useStateV(c.etapa || "sin");
+  const [respuestaTipo, setRespuestaTipo] = useStateV(c.respuestaTipo || "");
+  const [respuestaNota, setRespuestaNota] = useStateV(c.respuestaNota || "");
   const [copied, setCopied] = useStateV(false);
   const [saving, setSaving] = useStateV(false);
   const [hitoMsg, setHitoMsg] = useStateV("");
@@ -681,6 +683,23 @@ function ContactoDetalle({ c, done, onToggleDone, onWhatsapp, onClose, onUpdate 
   function saveAccion() {
     if (c.id && accion !== c.proximaAccion && window.CRM_API) {
       window.CRM_API.put('/contactos/' + c.id, {proxima_accion: accion}).catch(console.error);
+    }
+  }
+
+  // Un toque marca o desmarca (tocar la misma opción de nuevo la saca) — no
+  // hace falta un botón "Guardar" aparte, pensado para marcar desde el
+  // celular sin fricción.
+  function marcarRespuesta(k) {
+    const nuevo = respuestaTipo === k ? "" : k;
+    setRespuestaTipo(nuevo);
+    if (c.id && window.CRM_API) {
+      window.CRM_API.put('/contactos/' + c.id, { respuesta_tipo: nuevo || null, respuesta_en: nuevo ? new Date().toISOString() : null })
+        .then(() => { if (onUpdate) onUpdate(); }).catch(console.error);
+    }
+  }
+  function saveRespuestaNota() {
+    if (c.id && respuestaNota !== (c.respuestaNota || "") && window.CRM_API) {
+      window.CRM_API.put('/contactos/' + c.id, { respuesta_nota: respuestaNota.trim() || null }).catch(console.error);
     }
   }
 
@@ -769,6 +788,30 @@ function ContactoDetalle({ c, done, onToggleDone, onWhatsapp, onClose, onUpdate 
               <button className="dmsg-btn" onClick={() => registrarHito('captacion', 'Captación registrada')}>🏠 Cerré una captación/operación</button>
             </div>
             {hitoMsg && <div style={{ fontSize: 'calc(12.5px * var(--fs-scale))', color: 'var(--primary, #E0633A)', marginTop: 6, fontWeight: 600 }}>{hitoMsg}</div>}
+          </div>
+
+          <div className="dsection">
+            <div className="dlabel">Respondió <span className="auto">· un toque para marcar</span></div>
+            <div className="dstage-picker">
+              {RESPUESTA_OPCIONES.map((o) => {
+                const active = respuestaTipo === o.k;
+                return (
+                  <button key={o.k} className={"dstage-opt" + (active ? " active" : "")}
+                    style={active ? { borderColor: o.color, background: o.soft, color: o.color } : null}
+                    onClick={() => marcarRespuesta(o.k)}>
+                    <span className="dot" style={{ background: o.color }}></span>{o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              className="daction-input"
+              style={{ marginTop: 8 }}
+              placeholder="Nota corta (opcional)"
+              value={respuestaNota}
+              onChange={(e) => setRespuestaNota(e.target.value)}
+              onBlur={saveRespuestaNota}
+            />
           </div>
 
           <div className="dsection">

@@ -8,6 +8,7 @@ const { useState: useStateCL, useEffect: useEffectCL } = React;
 const CLUB_SUBTABS = [
   ["inscripcion", "Inscriptos"],
   ["respuestas", "Respuestas"],
+  ["seguimiento", "Respondió"],
   ["recomendaciones", "Recomendaciones"],
   ["beneficios", "Beneficios"],
   ["canjes", "Canjes"],
@@ -713,8 +714,59 @@ function ClubPerfil() {
   );
 }
 
+/* ── Respondió — seguimiento del "¿cómo respondió?" marcado en la ficha ── */
+const SEGUIMIENTO_FILTROS = [
+  { k: "interes",      label: "Con interés",  color: "var(--caliente)" },
+  { k: "saludo",        label: "Saludo",        color: "var(--media)" },
+  { k: "no_respondio",  label: "No respondió",  color: "var(--muted)" },
+  { k: "sin_marcar",    label: "Sin marcar",    color: "var(--sin)" },
+];
+
+function ClubSeguimiento({ data }) {
+  const [filtro, setFiltro] = useStateCL("interes");
+  const [q, setQ] = useStateCL("");
+  const cartera = (data && data.carteraQueue) || [];
+
+  const porTipo = (k) => k === "sin_marcar" ? cartera.filter(c => !c.respuestaTipo) : cartera.filter(c => c.respuestaTipo === k);
+  const filtrados = porTipo(filtro).filter((c) => !q.trim() || (c.nombre || "").toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <div className="fade-in">
+      <p className="tq-muted" style={{ marginBottom: 14 }}>
+        Marcás "Respondió" desde la ficha de cada contacto. Acá ves cuántos hay de cada tipo — la lista de
+        "Con interés" es la que conviene usar para armar los llamados de la semana.
+      </p>
+      <div className="camp-resumen" style={{ marginBottom: 16 }}>
+        {SEGUIMIENTO_FILTROS.map((f) => (
+          <button key={f.k} type="button" className={"camp-resumen-tile" + (filtro === f.k ? " camp-resumen-tile-activo" : "")}
+            style={{ '--c': f.color, '--cs': f.color + '22' }} onClick={() => setFiltro(f.k)}>
+            <span className="camp-resumen-n">{porTipo(f.k).length}</span>
+            <span className="camp-resumen-lbl">{f.label}</span>
+          </button>
+        ))}
+      </div>
+      <input className="club-input" placeholder="Buscar por nombre…" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 14, maxWidth: 320 }} />
+      {filtrados.length === 0 ? (
+        <div className="club-vacio"><p>No hay nadie en "{SEGUIMIENTO_FILTROS.find(f => f.k === filtro).label}" todavía.</p></div>
+      ) : (
+        filtrados.map((c) => (
+          <div className="club-row" key={c.id}>
+            <div className="club-row-main">
+              <div className="club-row-title">{c.nombre}</div>
+              <div className="club-row-sub">{c.telefono ? ("+54 " + c.telefono) : "sin teléfono"}{c.respuestaNota ? (" · " + c.respuestaNota) : ""}</div>
+            </div>
+            <div className="club-row-actions">
+              {c.telefono && <a className="club-btn-secundario" href={"tel:+54" + c.telefono} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>Llamar</a>}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
 /* ── Orquestación ──────────────────────────────────────────────────────── */
-function Club() {
+function Club({ data }) {
   const [sub, setSub] = useStateCL("inscripcion");
   return (
     <div className="dv-wrap fade-in">
@@ -729,6 +781,7 @@ function Club() {
       </div>
       {sub === "inscripcion" && <ClubInscripcion />}
       {sub === "respuestas" && <ClubRespuestas />}
+      {sub === "seguimiento" && <ClubSeguimiento data={data} />}
       {sub === "recomendaciones" && <ClubRecomendaciones />}
       {sub === "beneficios" && <ClubBeneficios />}
       {sub === "canjes" && <ClubCanjes />}

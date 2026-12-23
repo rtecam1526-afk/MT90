@@ -132,6 +132,7 @@
 }
 .camp-resumen-tile:hover { transform: translateY(-1px); filter: brightness(1.04); }
 .camp-resumen-tile:active { transform: translateY(0); }
+.camp-resumen-tile-activo { box-shadow: inset 0 0 0 2px var(--c, var(--primary)); }
 .camp-resumen-n {
   font-family: var(--font-display); font-size: calc(24px * var(--fs-scale));
   font-weight: 700; color: var(--c, var(--ink));

@@ -57,6 +57,15 @@ const STAGE = {
   sin:      { label: "Sin etapa", color: "var(--sin)",     soft: "var(--sin-soft)" },
 };
 
+// Botón rápido "Respondió" en la ficha del contacto — qué tipo de respuesta
+// dio a un mensaje/campaña. Un toque marca, el mismo toque de nuevo desmarca.
+const RESPUESTA_OPCIONES = [
+  { k: "interes",      label: "Con interés",  color: "var(--caliente)", soft: "var(--caliente-soft)" },
+  { k: "saludo",        label: "Saludo",        color: "var(--media)",    soft: "var(--media-soft)" },
+  { k: "no_respondio",  label: "No respondió",  color: "var(--muted)",    soft: "var(--surface-2)" },
+];
+const RESPUESTA_LABEL = { interes: "Con interés", saludo: "Saludo", no_respondio: "No respondió" };
+
 // Deterministic warm avatar color from initials
 const AV_COLORS = ["#E0633A", "#D9912F", "#5E86B8", "#C9587E", "#5BA37A", "#8A6FC4", "#D4663E"];
 function avatarColor(seed) {
